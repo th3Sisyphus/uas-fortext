@@ -15,7 +15,8 @@
   --ft-muted: #3E5C4F;
 }
 
-html, body, [class*="css"], [data-testid] { font-family: "Fira Sans", system-ui, sans-serif; }
+html, body, [class*="css"], [data-testid]:not([data-testid="stIconMaterial"]) { font-family: "Fira Sans", system-ui, sans-serif;}
+
 
 .ft-judul { font-size: 2rem; font-weight: 700; margin: 0 0 4px; line-height: 1.2; letter-spacing: -.01em; }
 .ft-sub { color: var(--ft-muted); margin: 0 0 20px; max-width: 70ch; }
