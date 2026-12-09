@@ -12,13 +12,31 @@ KELAS_STATUS = {
     "HAMPIR DUPLIKAT": "ft-hampir",
     "TIDAK DUPLIKAT": "ft-tidak",
 }
-IKON_STATUS = {"DUPLIKAT": "🔴", "HAMPIR DUPLIKAT": "🟠", "TIDAK DUPLIKAT": "🟢"}
+IKON_STATUS = {"DUPLIKAT": "[D]", "HAMPIR DUPLIKAT": "[H]", "TIDAK DUPLIKAT": "[T]"}
+
+# Ikon inline status (warna + bentuk, bukan warna saja). aria-hidden: teks sudah bermakna.
+IKON_SVG = {
+    "DUPLIKAT": '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" '
+                'stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13"/></svg>',
+    "HAMPIR DUPLIKAT": '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" '
+                       'stroke="currentColor" stroke-width="2"><path d="M8 2l6 11H2z"/>'
+                       '<path d="M8 6v3M8 11v.5"/></svg>',
+    "TIDAK DUPLIKAT": '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" '
+                      'stroke="currentColor" stroke-width="2"><path d="M3 8l3 3 7-7"/></svg>',
+}
 
 
 def muat_css():
-    """Sisipkan styles.css ke halaman."""
+    """Sisipkan link font + styles.css ke halaman."""
+    st.html(
+        '<link rel="preconnect" href="https://fonts.googleapis.com">'
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+        'family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700'
+        '&display=swap">'
+    )
     css = CSS_PATH.read_text(encoding="utf-8")
-    st.markdown("<style>" + css + "</style>", unsafe_allow_html=True)
+    st.html("<style>" + css + "</style>")
 
 
 def esc(s):
@@ -26,14 +44,15 @@ def esc(s):
 
 
 def lencana(status):
-    return '<span class="ft-badge {}">{}</span>'.format(KELAS_STATUS[status], esc(status))
+    return '<span class="ft-badge {}">{}{}</span>'.format(
+        KELAS_STATUS[status], IKON_SVG[status], esc(status))
 
 
 def tabel(kepala, baris):
     """Tabel HTML. Sel sudah harus berupa HTML aman (gunakan esc() untuk teks)."""
     if not baris:
         return '<p class="ft-note">Tidak ada data.</p>'
-    th = "".join("<th>{}</th>".format(k) for k in kepala)
+    th = "".join('<th scope="col">{}</th>'.format(k) for k in kepala)
     tr = "".join("<tr>" + "".join("<td>{}</td>".format(c) for c in r) + "</tr>"
                  for r in baris)
     return ('<div class="ft-scroll"><table class="ft-tabel"><tr>' + th + "</tr>"
