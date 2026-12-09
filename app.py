@@ -24,10 +24,10 @@ muat_css()
 state.init()
 
 st.markdown(
-    '<div class="ft-judul">Deteksi Duplikat dan Hampir Duplikat</div>'
+    '<center><div class="ft-judul">Deteksi Duplikat dan Hampir Duplikat</div>'
     '<p class="ft-sub">Bandingkan dokumen dengan SimHash. Unggah berkas .txt, '
     'atau tempel teks langsung.</p>'
-    '<hr class="ft-rule">',
+    '<hr class="ft-rule"></center>',
     unsafe_allow_html=True,
 )
 
