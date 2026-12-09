@@ -31,6 +31,7 @@ st.markdown(
 )
 
 # ---------- Kartu dokumen ----------
+st.subheader("Dokumen")
 docs = st.session_state.docs
 for baris in range(0, len(docs), 2):
     kolom = st.columns(2)
@@ -57,6 +58,7 @@ with st.container(border=True):
                 "(A–B, A–C, B–C, dan seterusnya).</p>", unsafe_allow_html=True)
 
 # ---------- Parameter ----------
+st.subheader("Parameter")
 with st.container(border=True):
     c1, c2, c3, c4 = st.columns([1, 1, 1, 1], vertical_alignment="bottom")
     b = c1.number_input("Jumlah bit (b)", 8, 128, 64)
@@ -83,6 +85,16 @@ if hasil:
     else:
         with st.container(border=True):
             st.subheader("Ringkasan perbandingan")
+            if "error" not in hasil:
+                hitung = {"DUPLIKAT": 0, "HAMPIR DUPLIKAT": 0, "TIDAK DUPLIKAT": 0}
+                for r in hasil["hasil"]:
+                    if "error" not in r:
+                        hitung[r["status"]] = hitung.get(r["status"], 0) + 1
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Total pasangan", sum(hitung.values()))
+                m2.metric("Duplikat", hitung["DUPLIKAT"])
+                m3.metric("Hampir duplikat", hitung["HAMPIR DUPLIKAT"])
+                m4.metric("Tidak duplikat", hitung["TIDAK DUPLIKAT"])
             st.markdown(diagram_lingkaran(hasil["hasil"]), unsafe_allow_html=True)
             st.markdown(tabel_ringkasan(hasil["hasil"]), unsafe_allow_html=True)
 
