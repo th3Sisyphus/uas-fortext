@@ -26,7 +26,8 @@ state.init()
 st.markdown(
     '<div class="ft-judul">Deteksi Duplikat dan Hampir Duplikat</div>'
     '<p class="ft-sub">Bandingkan dokumen dengan SimHash. Unggah berkas .txt, '
-    "atau tempel teks langsung.</p>",
+    'atau tempel teks langsung.</p>'
+    '<hr class="ft-rule">',
     unsafe_allow_html=True,
 )
 
