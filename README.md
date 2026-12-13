@@ -2,6 +2,14 @@
 
 Tugas Pemrograman Akhir **Forensic Text (IT9443) – Tugas A**: deteksi duplikat dan hampir duplikat antar dokumen teks menggunakan **SimHash** dan jarak Hamming. Antarmuka dibuat dengan **Streamlit**, dengan HTML dan CSS khusus untuk tabel dan lencana status.
 
+## Pembuat
+
+| NIM | Nama |
+| --- | --- |
+| 71231019 | Nicolas Krisna Prawirajati |
+| 71231023 | Yehezkiel Darren Putra Wardoyo |
+| 71231054 | Benedictus Karol Wojtyfa Putra Santoso |
+
 ## Fitur
 
 - Unggah berkas `.txt` atau tempel teks langsung, dengan jumlah dokumen bebas (minimal 2).

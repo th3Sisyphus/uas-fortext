@@ -2,8 +2,10 @@
 Tugas Pemrograman Akhir Forensic Text (IT9443) - Tugas A
 Deteksi Duplikat / Hampir Duplikat dengan SimHash
 
-NIM  : ........ (isi)
-Nama : ........ (isi)
+NIM / Nama:
+    71231019 - Nicolas Krisna Prawirajati
+    71231023 - Yehezkiel Darren Putra Wardoyo
+    71231054 - Benedictus Karol Wojtyfa Putra Santoso
 
 Cara menjalankan:
     pip install -r requirements.txt
@@ -118,3 +120,16 @@ if hasil:
                             unsafe_allow_html=True)
                 st.markdown('<div class="ft-h3">Fingerprint tiap kalimat</div>'
                             + fingerprint, unsafe_allow_html=True)
+
+# ---------- Kredit pembuat ----------
+st.markdown(
+    '<footer class="ft-credit">'
+    '<div class="ft-credit-title">Pembuat — Forensic Text (IT9443)</div>'
+    '<ul class="ft-credit-list">'
+    '<li><span class="ft-credit-nim">71231019</span> Nicolas Krisna Prawirajati</li>'
+    '<li><span class="ft-credit-nim">71231023</span> Yehezkiel Darren Putra Wardoyo</li>'
+    '<li><span class="ft-credit-nim">71231054</span> Benedictus Karol Wojtyfa Putra Santoso</li>'
+    '</ul>'
+    '</footer>',
+    unsafe_allow_html=True,
+)

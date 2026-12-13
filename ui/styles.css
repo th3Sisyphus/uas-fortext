@@ -151,3 +151,31 @@ html, body, [class*="css"], [data-testid]:not([data-testid="stIconMaterial"]) {
 .ft-hampir   { color: var(--ft-warn); }
 .ft-tidak    { color: var(--ft-ok); }
 .ft-err { color: var(--ft-bad); font-weight: 600; }
+
+/* ---------- Kredit pembuat (footer) ---------- */
+.ft-credit {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ft-line);
+  color: var(--ft-muted);
+  font-size: .88rem;
+}
+.ft-credit-title {
+  font-weight: 600;
+  color: var(--ft-ink);
+  margin: 0 0 8px;
+}
+.ft-credit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.ft-credit-nim {
+  font-family: "Fira Code", Consolas, monospace;
+  color: var(--ft-accent);
+  font-weight: 500;
+  margin-right: 6px;
+}
