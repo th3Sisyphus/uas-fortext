@@ -159,14 +159,182 @@ def _kalimat(teks_per_id, id_):
     return "#{} {}".format(id_, esc(teks_per_id[id_]))
 
 
-def rincian_pasangan(r):
-    """Kembalikan tiga potongan HTML: pasangan mirip, kandidat urut, fingerprint."""
+def _xor_biner(fp_a, fp_b, b):
+    return format(int(fp_a) ^ int(fp_b), "0{}b".format(b))
+
+
+def ringkasan_perhitungan(r):
+    """Ringkasan rumus persentase kemiripan & kemiripan sangat minimal."""
+    p = r["parameter"]
+    na, nb = r["jumlah_kalimat_a"], r["jumlah_kalimat_b"]
+    sa, sb = r.get("sama_a", 0), r.get("sama_b", 0)
+    ma, mb = r.get("min_a", 0), r.get("min_b", 0)
+    return (
+        '<div class="ft-box">'
+        '<div><strong>Persentase kalimat mirip</strong> '
+        '(<code>d_H &lt; {amb}</code>): '
+        'A cocok = <code>{sa}/{na}</code>, B cocok = <code>{sb}/{nb}</code> '
+        '&rarr; <code>({sa} + {sb}) / ({na} + {nb}) &times; 100% = {pm}%</code> '
+        '&rarr; {badge}</div>'
+        '<div style="margin-top:6px"><strong>Kemiripan sangat minimal</strong> '
+        '(<code>d_H &le; {amin}</code>): '
+        'A cocok = <code>{ma}/{na}</code>, B cocok = <code>{mb}/{nb}</code> '
+        '&rarr; <code>({ma} + {mb}) / ({na} + {nb}) &times; 100% = {pmin}%</code></div>'
+        '</div>'
+    ).format(
+        amb=p["ambang"], amin=p["ambang_min"],
+        sa=sa, sb=sb, na=na, nb=nb, pm=r["persen_mirip"],
+        ma=ma, mb=mb, pmin=r["persen_minimal"],
+        badge=lencana(r["status"]),
+    )
+
+
+def rincian_token_hash(kalimat, b):
+    """HTML rincian normalisasi, token unigram, TF, hash MD5, vektor V, dan fingerprint."""
+    daftar_token = kalimat.get("token", [])
+    detail = kalimat.get("detail_token", [])
+    vektor = kalimat.get("vektor", [])
+
+    chips = "".join('<span class="ft-token">{}</span>'.format(esc(t))
+                    for t in daftar_token)
+    bagian_token = (
+        '<div class="ft-box">'
+        '<div><strong>Teks normalisasi (lowercase):</strong> {}</div>'
+        '<div style="margin-top:6px"><strong>Token unigram ({} token, {} unik):</strong></div>'
+        '<div class="ft-tokens">{}</div>'
+        '</div>'
+    ).format(esc(kalimat["teks"]), len(daftar_token), len(detail), chips)
+
+    tabel_hash = tabel(
+        ["Token", "TF (Bobot)", "Hash MD5 (Desimal)", "Hash MD5 (Biner {}-bit)".format(b)],
+        [[esc(d["token"]), d["tf"], d["hash_desimal"],
+          '<span class="ft-mono">{}</span>'.format(d["hash_biner"])]
+         for d in detail],
+    )
+
+    sel_vektor = "".join(
+        '<span class="ft-vbit {}" title="bit ke-{} -> {}">b{}:{}</span>'.format(
+            "ft-vpos" if val > 0 else "ft-vneg",
+            idx, 1 if val > 0 else 0, idx, val,
+        )
+        for idx, val in enumerate(vektor)
+    )
+    bagian_vektor = (
+        '<div class="ft-box">'
+        '<div><strong>Vektor SimHash V[0..{}]</strong> '
+        '(positif &rarr; bit <code>1</code>, &le; 0 &rarr; bit <code>0</code>):</div>'
+        '<div class="ft-vec">{}</div>'
+        '<div><strong>Fingerprint Desimal:</strong> <code>{}</code></div>'
+        '<div style="margin-top:4px"><strong>Fingerprint Biner ({}-bit):</strong> '
+        '<span class="ft-mono">{}</span></div>'
+        '</div>'
+    ).format(b - 1, sel_vektor, esc(kalimat["desimal"]), b, esc(kalimat["biner"]))
+
+    return bagian_token, tabel_hash, bagian_vektor
+
+
+def tabel_nearest_neighbor(r):
+    """Tabel jarak Hamming terkecil (nearest neighbor) tiap kalimat Dok A dan B."""
+    ambang = r["parameter"]["ambang"]
+    ambang_min = r["parameter"]["ambang_min"]
+    terbaik_a = r.get("terbaik_a", {})
+    terbaik_b = r.get("terbaik_b", {})
+    baris = []
+    for kode, daftar, terbaik in (("A", r["kalimat_a"], terbaik_a),
+                                  ("B", r["kalimat_b"], terbaik_b)):
+        for k in daftar:
+            j = terbaik.get(k["id"])
+            if j is None:
+                continue
+            cocok = '<span class="ft-tag-ok">Ya (&lt; {})</span>'.format(ambang) if j < ambang else '<span class="ft-tag-muted">Tidak</span>'
+            minimal = '<span class="ft-tag-ok">Ya (&le; {})</span>'.format(ambang_min) if j <= ambang_min else '<span class="ft-tag-muted">Tidak</span>'
+            baris.append([kode, k["id"], esc(k["teks"]), j, cocok, minimal])
+    return tabel(["Dok", "ID", "Kalimat", "Jarak Min (d_min)", "Mirip", "Sangat Minimal"], baris)
+
+
+def tabel_hamming_semua(r, batas=200):
+    """Tabel perhitungan jarak Hamming A x B lengkap dengan hasil XOR biner."""
+    b = r["parameter"]["b"]
+    ambang = r["parameter"]["ambang"]
+    ambang_min = r["parameter"]["ambang_min"]
     t_a = {k["id"]: k["teks"] for k in r["kalimat_a"]}
     t_b = {k["id"]: k["teks"] for k in r["kalimat_b"]}
+    fp_a = {k["id"]: k["desimal"] for k in r["kalimat_a"]}
+    fp_b = {k["id"]: k["desimal"] for k in r["kalimat_b"]}
+
+    semua = r.get("semua_pasangan", r["pasangan_mirip"])
+    tampil = semua[:batas]
+    baris = []
+    for p in tampil:
+        j = p["jarak"]
+        if j <= ambang_min:
+            ket = '<span class="ft-tag-ok">Sangat minimal (&le; {})</span>'.format(ambang_min)
+        elif j < ambang:
+            ket = '<span class="ft-tag-warn">Mirip (&lt; {})</span>'.format(ambang)
+        else:
+            ket = '<span class="ft-tag-muted">Tidak mirip</span>'
+        xor_str = _xor_biner(fp_a[p["id_a"]], fp_b[p["id_b"]], b)
+        baris.append([
+            j,
+            _kalimat(t_a, p["id_a"]),
+            _kalimat(t_b, p["id_b"]),
+            '<span class="ft-mono">{}</span>'.format(xor_str),
+            ket,
+        ])
+    catatan = ""
+    if len(semua) > batas:
+        catatan = (
+            '<p class="ft-note">Menampilkan {} pasangan teratas (terurut jarak terkecil) '
+            'dari total {} pasangan kalimat A &times; B.</p>'
+        ).format(batas, len(semua))
+    return catatan + tabel(["Jarak", "Kalimat A", "Kalimat B", "FP A XOR FP B (Biner)", "Status"], baris)
+
+
+def tabel_rotasi_detail(tahap, ambang, batas=200):
+    """Tabel urutan fingerprint setelah rotasi kanan n bit dan pengurutan desimal."""
+    urutan = tahap["urutan"]
+    tampil = urutan[:batas]
+    baris = []
+    for u in tampil:
+        if u["tetangga_berikut"] is None:
+            cek = '<span class="ft-tag-muted">- (dokumen sama / akhir)</span>'
+        else:
+            cls = "ft-tag-ok" if u["kandidat"] else "ft-tag-muted"
+            tanda = " &le; {} (kandidat)".format(ambang) if u["kandidat"] else " &gt; {}".format(ambang)
+            cek = '<span class="{}">vs {}: d_H = {}{}</span>'.format(
+                cls, esc(u["tetangga_berikut"]), u["jarak_berikut"], tanda)
+        baris.append([
+            u["urutan"],
+            u["dok"],
+            "#{}".format(u["id"]),
+            u["desimal_asal"],
+            u["desimal_geser"],
+            '<span class="ft-mono">{}</span>'.format(u["biner_geser"]),
+            cek,
+        ])
+    catatan = ""
+    if len(urutan) > batas:
+        catatan = '<p class="ft-note">Menampilkan {} dari {} baris urutan desimal.</p>'.format(
+            batas, len(urutan))
+    return catatan + tabel(
+        ["Urutan", "Dok", "ID", "Desimal Asli", "Desimal Setelah Geser",
+         "Biner Setelah Geser", "Cek Tetangga Berikutnya"],
+        baris,
+    )
+
+
+def rincian_pasangan(r):
+    """Kembalikan tiga potongan HTML: pasangan mirip, kandidat urut, fingerprint."""
+    b = r["parameter"]["b"]
+    t_a = {k["id"]: k["teks"] for k in r["kalimat_a"]}
+    t_b = {k["id"]: k["teks"] for k in r["kalimat_b"]}
+    fp_a = {k["id"]: k["desimal"] for k in r["kalimat_a"]}
+    fp_b = {k["id"]: k["desimal"] for k in r["kalimat_b"]}
 
     mirip = tabel(
-        ["Jarak", "Kalimat A", "Kalimat B"],
-        [[p["jarak"], _kalimat(t_a, p["id_a"]), _kalimat(t_b, p["id_b"])]
+        ["Jarak", "Kalimat A", "Kalimat B", "FP A XOR FP B (Biner)"],
+        [[p["jarak"], _kalimat(t_a, p["id_a"]), _kalimat(t_b, p["id_b"]),
+          '<span class="ft-mono">{}</span>'.format(_xor_biner(fp_a[p["id_a"]], fp_b[p["id_b"]], b))]
          for p in r["pasangan_mirip"]])
 
     kandidat = tabel(
@@ -177,7 +345,7 @@ def rincian_pasangan(r):
     fp = []
     for kode, daftar in (("A", r["kalimat_a"]), ("B", r["kalimat_b"])):
         for k in daftar:
-            fp.append([kode, k["id"], esc(k["teks"]), k["desimal"],
+            fp.append([kode, k["id"], esc(k["teks"]), len(k.get("token", [])), k["desimal"],
                        '<span class="ft-mono">{}</span>'.format(k["biner"])])
-    fingerprint = tabel(["Dok", "ID", "Kalimat", "Desimal", "Biner"], fp)
+    fingerprint = tabel(["Dok", "ID", "Kalimat", "Token", "Desimal", "Biner"], fp)
     return mirip, kandidat, fingerprint

@@ -18,7 +18,10 @@ import streamlit as st
 from fortext import bandingkan_banyak
 from ui import state
 from ui.components import (IKON_STATUS, diagram_lingkaran, esc, muat_css,
-                           rincian_pasangan, tabel_ringkasan)
+                           rincian_pasangan, rincian_token_hash,
+                           ringkasan_perhitungan, tabel_hamming_semua,
+                           tabel_nearest_neighbor, tabel_ringkasan,
+                           tabel_rotasi_detail)
 
 st.set_page_config(page_title="Deteksi Duplikat dengan SimHash", page_icon="🔎",
                    layout="wide")
@@ -102,24 +105,90 @@ if hasil:
             st.markdown(tabel_ringkasan(hasil["hasil"]), unsafe_allow_html=True)
 
         st.subheader("Rincian tiap pasangan")
-        for r in hasil["hasil"]:
+        for idx, r in enumerate(hasil["hasil"]):
             if "error" in r:
                 continue
             judul = "{} {} – {} ({})".format(IKON_STATUS[r["status"]], r["nama_a"],
                                             r["nama_b"], r["status"])
             with st.expander(judul):
                 mirip, kandidat, fingerprint = rincian_pasangan(r)
-                st.markdown('<div class="ft-h3">Pasangan kalimat mirip (A = {}, B = {})'
-                            "</div>".format(esc(r["nama_a"]), esc(r["nama_b"])) + mirip,
-                            unsafe_allow_html=True)
-                st.markdown('<div class="ft-h3">Kandidat setelah geser kanan dan '
-                            "pengurutan</div>"
-                            '<p class="ft-note">Fingerprint digeser ke kanan 0, 2, dan 4 '
-                            "bit, diurutkan menurut nilai desimal, lalu kalimat yang "
-                            "bertetangga dihitung jarak Hamming-nya.</p>" + kandidat,
-                            unsafe_allow_html=True)
-                st.markdown('<div class="ft-h3">Fingerprint tiap kalimat</div>'
-                            + fingerprint, unsafe_allow_html=True)
+                t1, t2, t3, t4, t5 = st.tabs([
+                    "Ringkasan & Mirip",
+                    "Token, Hash & Vektor",
+                    "Perhitungan Hamming",
+                    "Rotasi & Pengurutan",
+                    "Semua Fingerprint",
+                ])
+
+                with t1:
+                    st.markdown(ringkasan_perhitungan(r), unsafe_allow_html=True)
+                    st.markdown('<div class="ft-h3">Pasangan kalimat mirip (A = {}, B = {})'
+                                "</div>".format(esc(r["nama_a"]), esc(r["nama_b"])) + mirip,
+                                unsafe_allow_html=True)
+
+                with t2:
+                    c_dok, c_kal = st.columns([1, 2])
+                    pilihan_dok = [
+                        ("A", "Dokumen A: " + r["nama_a"], r["kalimat_a"]),
+                        ("B", "Dokumen B: " + r["nama_b"], r["kalimat_b"]),
+                    ]
+                    dok_idx = c_dok.selectbox(
+                        "Pilih dokumen",
+                        range(len(pilihan_dok)),
+                        format_func=lambda i, pd=pilihan_dok: pd[i][1],
+                        key="dok_{}".format(idx),
+                    )
+                    daftar_kal = pilihan_dok[dok_idx][2]
+                    kal_idx = c_kal.selectbox(
+                        "Pilih kalimat",
+                        range(len(daftar_kal)),
+                        format_func=lambda i, dk=daftar_kal: "#{} {}".format(
+                            dk[i]["id"], dk[i]["teks"][:80]
+                        ),
+                        key="kal_{}_{}".format(idx, dok_idx),
+                    )
+                    bagian_token, tabel_hash, bagian_vektor = rincian_token_hash(
+                        daftar_kal[kal_idx], r["parameter"]["b"]
+                    )
+                    st.markdown(bagian_token, unsafe_allow_html=True)
+                    st.markdown('<div class="ft-h3">Hash MD5 dan bobot TF tiap token unik</div>'
+                                + tabel_hash, unsafe_allow_html=True)
+                    st.markdown('<div class="ft-h3">Akumulasi vektor SimHash dan fingerprint</div>'
+                                + bagian_vektor, unsafe_allow_html=True)
+
+                with t3:
+                    st.markdown('<div class="ft-h3">Jarak minimum (nearest neighbor) tiap kalimat</div>'
+                                + tabel_nearest_neighbor(r), unsafe_allow_html=True)
+                    st.markdown('<div class="ft-h3">Perhitungan jarak Hamming (A &times; B)</div>'
+                                + tabel_hamming_semua(r), unsafe_allow_html=True)
+
+                with t4:
+                    rotasi = r.get("detail_rotasi", [])
+                    if rotasi:
+                        geser_idx = st.selectbox(
+                            "Pilih pergeseran rotasi kanan",
+                            range(len(rotasi)),
+                            format_func=lambda i, rt=rotasi: "Geser {} bit ({} kandidat)".format(
+                                rt[i]["geser"], len(rt[i]["kandidat"])
+                            ),
+                            key="rot_{}".format(idx),
+                        )
+                        st.markdown(
+                            '<div class="ft-h3">Urutan desimal setelah geser kanan {} bit</div>'.format(
+                                rotasi[geser_idx]["geser"]
+                            ) + tabel_rotasi_detail(rotasi[geser_idx], r["parameter"]["ambang"]),
+                            unsafe_allow_html=True,
+                        )
+                    st.markdown('<div class="ft-h3">Kandidat setelah geser kanan dan '
+                                "pengurutan</div>"
+                                '<p class="ft-note">Fingerprint digeser ke kanan 0, 2, dan 4 '
+                                "bit, diurutkan menurut nilai desimal, lalu kalimat yang "
+                                "bertetangga dihitung jarak Hamming-nya.</p>" + kandidat,
+                                unsafe_allow_html=True)
+
+                with t5:
+                    st.markdown('<div class="ft-h3">Fingerprint tiap kalimat</div>'
+                                + fingerprint, unsafe_allow_html=True)
 
 # ---------- Kredit pembuat ----------
 st.markdown(

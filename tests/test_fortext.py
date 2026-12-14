@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from fortext import bandingkan, bandingkan_banyak  # noqa: E402
-from fortext.fingerprint import fingerprint_kalimat  # noqa: E402
-from fortext.hamming import geser_kanan, hamming  # noqa: E402
+from fortext.fingerprint import fingerprint_kalimat, rincian_kalimat  # noqa: E402
+from fortext.hamming import detail_rotasi, geser_kanan, hamming  # noqa: E402
 from fortext.preprocessing import segmentasi_kalimat, tokenisasi  # noqa: E402
 
 
@@ -33,15 +33,32 @@ class TesHamming(unittest.TestCase):
 
     def test_geser_rotasi(self):
         self.assertEqual(geser_kanan(0b0001, 1, 4), 0b1000)
+        rot = detail_rotasi([{"id": 1, "fp": 0b0001}], [{"id": 1, "fp": 0b0001}], 4, 1, [0, 2])
+        self.assertEqual([t["geser"] for t in rot], [0, 2])
+        self.assertEqual(len(rot[0]["urutan"]), 2)
+        self.assertEqual(len(rot[0]["kandidat"]), 1)
 
     def test_fingerprint_stabil(self):
         self.assertEqual(fingerprint_kalimat("a b c", 64), fingerprint_kalimat("a b c", 64))
         self.assertIsNone(fingerprint_kalimat("!!!", 64))
 
+    def test_rincian_kalimat(self):
+        r = rincian_kalimat("data data teks", 8)
+        self.assertEqual(r["token"], ["data", "data", "teks"])
+        self.assertEqual(len(r["detail_token"]), 2)
+        self.assertEqual(len(r["vektor"]), 8)
+        self.assertEqual(r["fp"], fingerprint_kalimat("data data teks", 8))
+        self.assertIsNone(rincian_kalimat("...", 8))
+
 
 class TesPerbandingan(unittest.TestCase):
     def test_identik_duplikat(self):
-        self.assertEqual(bandingkan(baca(1), baca(1))["status"], "DUPLIKAT")
+        r = bandingkan(baca(1), baca(1))
+        self.assertEqual(r["status"], "DUPLIKAT")
+        self.assertEqual(len(r["semua_pasangan"]), r["jumlah_kalimat_a"] * r["jumlah_kalimat_b"])
+        self.assertEqual(len(r["detail_rotasi"]), 3)
+        self.assertTrue(r["kalimat_a"][0]["detail_token"])
+        self.assertEqual(len(r["kalimat_a"][0]["vektor"]), 64)
 
     def test_contoh1_contoh2_hampir_duplikat(self):
         self.assertEqual(bandingkan(baca(1), baca(2))["status"], "HAMPIR DUPLIKAT")

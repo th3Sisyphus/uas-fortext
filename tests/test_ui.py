@@ -53,6 +53,10 @@ class TesUI(unittest.TestCase):
         isi = " ".join(m.value for m in at.markdown)
         self.assertIn("HAMPIR DUPLIKAT", isi)
         self.assertIn("TIDAK DUPLIKAT", isi)
+        self.assertIn("Hash MD5", isi)
+        self.assertIn("Vektor SimHash", isi)
+        self.assertIn("FP A XOR FP B", isi)
+        self.assertIn("Urutan desimal setelah geser kanan", isi)
 
 
 if __name__ == "__main__":
